@@ -1,0 +1,159 @@
+﻿@model List<FikirHavuzu.Core.Entities.Fikir>
+
+@{
+    ViewData["Title"] = "Personel Fikir Paneli";
+}
+
+<div class="container mt-4">
+    <div class="row mb-4">
+        <div class="col-md-12 d-flex justify-content-between align-items-center bg-white p-4 rounded shadow-sm">
+            <div>
+                <h2 class="fw-bold m-0 text-dark">Fikir Havuzu Yönetim Sistemi</h2>
+                <small class="text-muted">Hoş geldiniz, <strong>@Context.Session.GetString("KullaniciAdSoyad")</strong></small>
+            </div>
+            <a asp-controller="Account" asp-action="Logout" class="btn btn-outline-danger btn-sm fw-semibold">Güvenli Çıkış</a>
+        </div>
+    </div>
+
+    @if (TempData["FikirMesaj"] != null)
+    {
+        <div class="alert alert-success shadow-sm" role="alert">
+            @TempData["FikirMesaj"]
+        </div>
+    }
+
+    <div class="row">
+        <!-- Sol Taraf: Yeni Fikir Paylaşma Formu -->
+        <div class="col-lg-4 mb-4">
+            <div class="card border-0 shadow-sm rounded-3">
+                <div class="card-body p-4">
+                    <h5 class="fw-bold text-primary mb-3"><i class="fa-solid fa-plus-circle me-1"></i> Yeni Fikir Paylaş</h5>
+
+                    <form asp-action="FikirEkle" method="post" enctype="multipart/form-data">
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Fikir Başlığı</label>
+                            <input name="Baslik" type="text" class="form-control" placeholder="Örn: Yemekhane Kart Sistemi" required />
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Fikrin Konusu / Alanı</label>
+                            <input name="Konu" type="text" class="form-control" placeholder="Örn: Dijital Dönüşüm" required />
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Amaçlanan Fayda</label>
+                            <textarea name="AmaclananFayda" class="form-control" rows="2" placeholder="Şirkete ne fayda sağlayacak?" required></textarea>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Detaylı Açıklama</label>
+                            <textarea name="Aciklama" class="form-control" rows="3" placeholder="Fikrinizi detaylandırın..." required></textarea>
+                        </div>
+
+                        <!-- Doküman Yükleme Alanı (Word Gereksinimi) -->
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Doküman / Dosya Ekle (Opsiyonel)</label>
+                            <input type="file" name="dokuman" class="form-control form-control-sm" />
+                            <small class="text-muted" style="font-size:11px;">PDF, Görsel veya Belge yükleyebilirsiniz.</small>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100 fw-semibold">Havuza Gönder</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sağ Taraf: Paylaşılan Fikirler Listesi -->
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm rounded-3">
+                <div class="card-body p-4">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="fw-bold text-dark m-0">Paylaştığınız Fikirler</h5>
+
+                        <form asp-action="Index" method="get" class="d-flex" style="max-width: 280px;">
+                            <input type="text" name="ara" class="form-control form-control-sm me-2" placeholder="Başlık veya konu ara..." value="@ViewBag.AramaKelimesi" />
+                            <button type="submit" class="btn btn-sm btn-outline-primary"><i class="fa-solid fa-magnifying-glass"></i></button>
+                        </form>
+                    </div>
+
+                    @if (Model == null || !Model.Any())
+                    {
+                        <div class="text-center py-5">
+                            <p class="text-muted m-0">Henüz hiç fikir paylaşmadınız. Soldaki formu doldurarak ilk fikrinizi ekleyebilirsiniz!</p>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Başlık</th>
+                                        <th>Konu</th>
+                                        <th>Doküman</th>
+                                        <th>Durum</th>
+                                        <th>Puan</th>
+                                        <th>Yönetici Kararı</th>
+                                        <th>İşlem</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var item in Model)
+                                    {
+                                        <tr>
+                                            <td><strong>@item.Baslik</strong></td>
+                                            <td><span class="badge bg-secondary">@item.Konu</span></td>
+                                            <td>
+                                                @if (!string.IsNullOrEmpty(item.DosyaYolu))
+                                                {
+                                                    <a href="~/uploads/@item.DosyaYolu" target="_blank" class="btn btn-sm btn-outline-info">
+                                                        <i class="fa-solid fa-file-arrow-down"></i> Dosya
+                                                    </a>
+                                                }
+                                                else
+                                                {
+                                                    <span class="text-muted small">-</span>
+                                                }
+                                            </td>
+                                            <td>
+                                                @if (item.Karar == "Beklemede")
+                                                {
+                                                    <span class="badge bg-warning text-dark"><i class="fa-solid fa-hourglass-half"></i> Beklemede</span>
+                                                }
+                                                else if (item.Karar == "Onaylandı")
+                                                {
+                                                    <span class="badge bg-success"><i class="fa-solid fa-check"></i> Onaylandı</span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="badge bg-danger"><i class="fa-solid fa-xmark"></i> Reddedildi</span>
+                                                }
+                                            </td>
+                                            <td class="fw-bold">@(item.Puan == 0 ? "-" : item.Puan + " / 100")</td>
+                                            <td><small class="text-muted">@(string.IsNullOrEmpty(item.KararAciklamasi) ? "Henüz değerlendirilmedi" : item.KararAciklamasi)</small></td>
+                                            <td>
+                                                @if (item.Karar == "Beklemede")
+                                                {
+                                                    <form asp-action="FikirSil" method="post" onsubmit="return confirm('Bu fikri silmek istediğinize emin misiniz?');" style="display:inline;">
+                                                        <input type="hidden" name="id" value="@item.Id" />
+                                                        <button type="submit" class="btn btn-outline-danger btn-sm">
+                                                            <i class="fa-solid fa-trash-can"></i> Sil
+                                                        </button>
+                                                    </form>
+                                                }
+                                                else
+                                                {
+                                                    <span class="text-muted small">-</span>
+                                                }
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

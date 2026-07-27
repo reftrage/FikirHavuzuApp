@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="FikirHavuzu.Business/FikirHavuzu.Business.csproj" />
+  <Project Path="FikirHavuzu.Core/FikirHavuzu.Core.csproj" />
+  <Project Path="FikirHavuzu.Data/FikirHavuzu.Data.csproj" />
+  <Project Path="FikirHavuzu.Web/FikirHavuzu.Web.csproj" />
+</Solution>

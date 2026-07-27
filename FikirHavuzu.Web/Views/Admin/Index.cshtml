@@ -1,0 +1,143 @@
+﻿@model List<FikirHavuzu.Core.Entities.Fikir>
+
+@{
+    ViewData["Title"] = "Yönetici Fikir Paneli";
+}
+
+<div class="container mt-4">
+    <!-- Admin Navbar -->
+    <div class="row mb-4">
+        <div class="col-md-12 d-flex justify-content-between align-items-center bg-dark text-white p-4 rounded shadow-sm">
+            <div>
+                <h2 class="fw-bold m-0 text-info">Yönetici Paneli</h2>
+                <small class="text-light-50">Fikir havuzundaki tüm önerileri buradan değerlendirebilirsiniz.</small>
+            </div>
+            <div>
+                <a asp-action="Kullanicilar" class="btn btn-info btn-sm me-2 fw-semibold text-dark">Kullanıcıları Yönet</a>
+                <a asp-action="AdminLogout" class="btn btn-danger btn-sm fw-semibold">Güvenli Çıkış</a>
+            </div>
+        </div>
+    </div>
+
+    @if (TempData["AdminMesaj"] != null)
+    {
+        <div class="alert alert-success shadow-sm" role="alert">
+            @TempData["AdminMesaj"]
+        </div>
+    }
+
+    <!-- Fikirler Listesi -->
+    <div class="card border-0 shadow-sm rounded-3">
+        <div class="card-body p-4">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h5 class="fw-bold text-dark m-0">Gelen Tüm Fikirler</h5>
+
+                <!-- Admin Arama Formu -->
+                <form asp-action="Index" method="get" class="d-flex" style="max-width: 320px;">
+                    <input type="text" name="ara" class="form-control form-control-sm me-2" placeholder="Başlık, konu veya personel ara..." value="@ViewBag.AramaKelimesi" />
+                    <button type="submit" class="btn btn-sm btn-info fw-semibold"><i class="fa-solid fa-magnifying-glass"></i> Ara</button>
+                </form>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Ekleyen Personel</th>
+                            <th>Başlık</th>
+                            <th>Konu</th>
+                            <th>Fayda / Açıklama</th>
+                            <th>Durum</th>
+                            <th>Puan</th>
+                            <th>İşlemler</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model)
+                        {
+                            <tr>
+                                <td>
+                                    <strong>@item.EkleyenKullanici?.Ad @item.EkleyenKullanici?.Soyad</strong><br />
+                                    <small class="text-muted">@item.EkleyenKullanici?.Mail</small>
+                                </td>
+                                <td><strong>@item.Baslik</strong></td>
+                                <td><span class="badge bg-secondary">@item.Konu</span></td>
+                                <td>
+                                    <p class="m-0 small"><strong>Fayda:</strong> @item.AmaclananFayda</p>
+                                    <p class="m-0 small text-muted"><strong>Açıklama:</strong> @item.Aciklama</p>
+                                </td>
+                                <td>
+                                    @if (item.Karar == "Beklemede")
+                                    {
+                                        <span class="badge bg-warning text-dark">Beklemede</span>
+                                    }
+                                    else if (item.Karar == "Onaylandı")
+                                    {
+                                        <span class="badge bg-success">Onaylandı</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-danger">Reddedildi</span>
+                                    }
+                                </td>
+                                <td class="fw-bold">@(item.Puan == 0 ? "-" : item.Puan)</td>
+                                <td>
+                                    <button class="btn btn-primary btn-sm fw-semibold" data-bs-toggle="modal" data-bs-target="#degerlendirModal-@item.Id">
+                                        Değerlendir
+                                    </button>
+
+                                    <form asp-action="FikirSil" method="post" onsubmit="return confirm('Yönetici olarak bu fikri kalıcı olarak silmek istediğinize emin misiniz?');" style="display:inline;">
+                                        <input type="hidden" name="id" value="@item.Id" />
+                                        <button type="submit" class="btn btn-outline-danger btn-sm fw-semibold ms-1">
+                                            <i class="fa-solid fa-trash"></i> Sil
+                                        </button>
+                                    </form>
+
+                                    <!-- Modal td içerisine yerleştirilerek HTML standartlarına uygun hale getirildi -->
+                                    <div class="modal fade" id="degerlendirModal-@item.Id" tabindex="-1" aria-hidden="true">
+                                        <div class="modal-dialog">
+                                            <div class="modal-content text-start">
+                                                <div class="modal-header">
+                                                    <h5 class="modal-title fw-bold">Fikir Değerlendirme</h5>
+                                                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                                </div>
+                                                <form asp-action="Degerlendir" method="post">
+                                                    <input type="hidden" name="id" value="@item.Id" />
+                                                    <div class="modal-body">
+                                                        <p><strong>Fikir:</strong> @item.Baslik</p>
+
+                                                        <div class="mb-3">
+                                                            <label class="form-label small fw-semibold">Karar</label>
+                                                            <select name="karar" class="form-select">
+                                                                <option value="Onaylandı" selected=@(item.Karar == "Onaylandı")>Onayla</option>
+                                                                <option value="Reddedildi" selected=@(item.Karar == "Reddedildi")>Reddet</option>
+                                                            </select>
+                                                        </div>
+
+                                                        <div class="mb-3">
+                                                            <label class="form-label small fw-semibold">Fikir Puanı (0 - 100)</label>
+                                                            <input name="puan" type="number" class="form-control" min="0" max="100" value="@item.Puan" required />
+                                                        </div>
+
+                                                        <div class="mb-3">
+                                                            <label class="form-label small fw-semibold">Karar Açıklaması / Gerekçe</label>
+                                                            <textarea name="kararAciklamasi" class="form-control" rows="3" required>@item.KararAciklamasi</textarea>
+                                                        </div>
+                                                    </div>
+                                                    <div class="modal-footer">
+                                                        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Kapat</button>
+                                                        <button type="submit" class="btn btn-success btn-sm fw-bold">Kararı Kaydet</button>
+                                                    </div>
+                                                </form>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
